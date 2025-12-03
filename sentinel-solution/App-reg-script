@@ -1,0 +1,18 @@
+## Windows PowerShell script to register app and deploy Bicep
+## Prerequisites: Logged in to Azure CLI (az login) and correct subscription selected
+
+az group create --name rg-sentinel-siem --location eastus
+
+# 1. Create App Registration (Service Principal)
+$sp = az ad sp create-for-rbac --name "Cribl-Sentinel-Ingest" --skip-assignment --output json | ConvertFrom-Json
+$appId = $sp.appId
+
+# 2. Get Service Principal Object ID
+$spShow = az ad sp show --id $appId --output json | ConvertFrom-Json
+$spObjectId = $spShow.id
+
+# 3. Deploy Bicep passing the Principal/Object ID (PowerShell uses backticks for line continuation)
+az deployment group create `
+  --resource-group rg-sentinel-siem `
+  --template-file main.bicep `
+  --parameters prefix="sentinel-siem" criblAppPrincipalId=$spObjectId
